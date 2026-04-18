@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multiple Timers App</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ===== CSS VARIABLES ===== */
+    :root {
+      --bg-dark: #0f1117;
+      --bg-card: #1a1d27;
+      --bg-input: #252836;
+      --bg-timer: #1e2130;
+      --accent-yellow: #f5e642;
+      --accent-yellow-dark: #d4c820;
+      --text-primary: #e8e8f0;
+      --text-muted: #6b7280;
+      --text-label: #9ca3af;
+      --btn-stop: #f5e642;
+      --btn-stop-text: #1a1d27;
+      --border-subtle: rgba(255,255,255,0.07);
+      --shadow-card: 0 8px 32px rgba(0,0,0,0.5);
+      --font-mono: 'Share Tech Mono', monospace;
+      --font-ui: 'Rajdhani', sans-serif;
+    }
+
+    /* ===== RESET ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-dark);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px 16px;
+    }
+
+    /* ===== MAIN CARD ===== */
+    .app-card {
+      background: var(--bg-card);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 520px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* ===== HEADER ===== */
+    .app-header {
+      text-align: center;
+      padding: 22px 24px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .app-header h1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--text-primary);
+      text-transform: uppercase;
+    }
+
+    /* ===== INPUT SECTION ===== */
+    .input-section {
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .input-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-label);
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+    .time-inputs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1;
+    }
+    .time-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      text-align: center;
+      width: 52px;
+      padding: 7px 4px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      -moz-appearance: textfield;
+    }
+    .time-input::-webkit-inner-spin-button,
+    .time-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .time-input::placeholder { color: var(--text-muted); }
+    .time-input:focus {
+      border-color: var(--accent-yellow);
+      box-shadow: 0 0 0 2px rgba(245,230,66,0.15);
+    }
+    .time-sep {
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      user-select: none;
+    }
+    .btn-set {
+      background: var(--accent-yellow);
+      color: var(--bg-card);
+      border: none;
+      border-radius: 20px;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      padding: 8px 18px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.18s, transform 0.1s;
+      text-transform: uppercase;
+    }
+    .btn-set:hover { background: var(--accent-yellow-dark); }
+    .btn-set:active { transform: scale(0.96); }
+
+    /* ===== SECTION LABEL ===== */
+    .section-label {
+      margin: 20px 24px 12px;
+      background: var(--bg-input);
+      border-radius: 8px;
+      text-align: center;
+      padding: 8px 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--text-label);
+      text-transform: uppercase;
+    }
+
+    /* ===== TIMERS LIST ===== */
+    .timers-list {
+      padding: 0 24px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 60px;
+    }
+    .empty-msg {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      padding: 12px 0 4px;
+      letter-spacing: 0.03em;
+    }
+
+    /* ===== TIMER ITEM (active) ===== */
+    .timer-item {
+      background: var(--bg-timer);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      padding: 12px 16px;
+      gap: 10px;
+      border: 1px solid var(--border-subtle);
+      animation: slideIn 0.25s ease;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .timer-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-label);
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+      text-transform: uppercase;
+    }
+    .timer-display {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      color: var(--text-primary);
+      flex: 1;
+      letter-spacing: 0.05em;
+    }
+    .btn-delete {
+      background: var(--accent-yellow);
+      color: var(--btn-stop-text);
+      border: none;
+      border-radius: 16px;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      padding: 6px 14px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: background 0.18s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn-delete:hover { background: var(--accent-yellow-dark); }
+    .btn-delete:active { transform: scale(0.96); }
+
+    /* ===== TIMER ITEM (ended) ===== */
+    .timer-item.ended {
+      background: var(--accent-yellow);
+      border-color: var(--accent-yellow);
+      animation: pulse 0.6s ease 3;
+    }
+    @keyframes pulse {
+      0%,100% { transform: scale(1); }
+      50%      { transform: scale(1.015); }
+    }
+    .timer-item.ended .timer-label { display: none; }
+    .timer-item.ended .timer-display { display: none; }
+    .timer-item.ended .ended-msg {
+      display: block;
+      flex: 1;
+      font-family: var(--font-ui);
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--bg-card);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .ended-msg { display: none; }
+    .timer-item.ended .btn-delete {
+      background: var(--bg-card);
+      color: var(--accent-yellow);
+    }
+    .timer-item.ended .btn-delete:hover { background: #252836; }
+
+    /* ===== VALIDATION ERROR ===== */
+    .error-msg {
+      color: #ff6b6b;
+      font-size: 0.78rem;
+      padding: 0 24px 8px;
+      display: none;
+      letter-spacing: 0.03em;
+    }
+    .error-msg.show { display: block; }
+  </style>
+</head>
+<body>
+
+<main class="app-card" role="main">
+  <!-- Header -->
+  <header class="app-header">
+    <h1>Multiple Timers App</h1>
+  </header>
+
+  <!-- Timer Input Section -->
+  <section class="input-section" aria-label="Set a new timer">
+    <span class="input-label">Set Time :</span>
+    <div class="time-inputs">
+      <input
+        class="time-input" id="inp-hours"
+        type="number" min="0" max="99" placeholder="hh"
+        aria-label="Hours" />
+      <span class="time-sep">:</span>
+      <input
+        class="time-input" id="inp-minutes"
+        type="number" min="0" max="59" placeholder="mm"
+        aria-label="Minutes" />
+      <span class="time-sep">:</span>
+      <input
+        class="time-input" id="inp-seconds"
+        type="number" min="0" max="59" placeholder="ss"
+        aria-label="Seconds" />
+    </div>
+    <button class="btn-set" id="btn-add" aria-label="Start new timer">Set</button>
+  </section>
+
+  <!-- Validation error -->
+  <p class="error-msg" id="error-msg" role="alert">Please enter a valid time greater than 00:00:00.</p>
+
+  <!-- Current Timers Label -->
+  <div class="section-label" aria-label="Current timers section">Current Timers</div>
+
+  <!-- Active Timers Display Section -->
+  <ol class="timers-list" id="timers-list" aria-live="polite" aria-label="Active timers">
+    <li class="empty-msg" id="empty-msg">You have no timers currently!</li>
+  </ol>
+</main>
+
+<script>
+  /* ===== STATE ===== */
+  const timers = []; // { id, totalSeconds, remaining, intervalId, el }
+  let nextId = 1;
+
+  /* ===== DOM REFS ===== */
+  const inpH   = document.getElementById('inp-hours');
+  const inpM   = document.getElementById('inp-minutes');
+  const inpS   = document.getElementById('inp-seconds');
+  const btnAdd = document.getElementById('btn-add');
+  const list   = document.getElementById('timers-list');
+  const empty  = document.getElementById('empty-msg');
+  const errMsg = document.getElementById('error-msg');
+
+  /* ===== AUDIO ALERT (Web Audio API — no external file needed) ===== */
+  function playAlert() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const beepTimes = [0, 0.35, 0.7];
+      beepTimes.forEach(t => {
+        const osc  = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'sine';
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.6, ctx.currentTime + t);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.28);
+        osc.start(ctx.currentTime + t);
+        osc.stop(ctx.currentTime + t + 0.3);
+      });
+    } catch (e) {
+      console.warn('Audio playback failed:', e);
+    }
+  }
+
+  /* ===== HELPERS ===== */
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function formatTime(secs) {
+    const h = Math.floor(secs / 3600);
+    const m = Math.floor((secs % 3600) / 60);
+    const s = secs % 60;
+    return `${pad(h)} : ${pad(m)} : ${pad(s)}`;
+  }
+
+  function updateEmpty() {
+    empty.style.display = timers.length === 0 ? 'block' : 'none';
+  }
+
+  /* ===== ADD TIMER ===== */
+  function addTimer() {
+    const h = parseInt(inpH.value) || 0;
+    const m = parseInt(inpM.value) || 0;
+    const s = parseInt(inpS.value) || 0;
+    const total = h * 3600 + m * 60 + s;
+
+    if (total <= 0) {
+      errMsg.classList.add('show');
+      return;
+    }
+    errMsg.classList.remove('show');
+
+    // Clear inputs
+    inpH.value = '';
+    inpM.value = '';
+    inpS.value = '';
+
+    const id = nextId++;
+    const timer = { id, totalSeconds: total, remaining: total, intervalId: null, el: null };
+
+    // Build DOM element
+    /* <li class="timer-item">
+         <span class="timer-label">Time Left :</span>
+         <span class="timer-display">hh:mm:ss</span>
+         <span class="ended-msg">Timer Is Up !</span>
+         <button class="btn-delete">Delete</button>
+       </li> */
+    const li = document.createElement('li');
+    li.className = 'timer-item';
+    li.dataset.id = id;
+
+    const lbl = document.createElement('span');
+    lbl.className = 'timer-label';
+    lbl.textContent = 'Time Left :';
+
+    const display = document.createElement('span');
+    display.className = 'timer-display';
+    display.textContent = formatTime(total);
+
+    const endedMsg = document.createElement('span');
+    endedMsg.className = 'ended-msg';
+    endedMsg.textContent = 'Timer Is Up !';
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'btn-delete';
+    delBtn.textContent = 'Delete';
+    delBtn.setAttribute('aria-label', `Delete timer ${id}`);
+    delBtn.addEventListener('click', () => removeTimer(id));
+
+    li.append(lbl, display, endedMsg, delBtn);
+    list.appendChild(li);
+
+    timer.el = { li, display, delBtn };
+    timers.push(timer);
+    updateEmpty();
+
+    // Start countdown
+    timer.intervalId = setInterval(() => tickTimer(id), 1000);
+  }
+
+  /* ===== TICK ===== */
+  function tickTimer(id) {
+    const timer = timers.find(t => t.id === id);
+    if (!timer) return;
+
+    timer.remaining--;
+    timer.el.display.textContent = formatTime(timer.remaining);
+
+    if (timer.remaining <= 0) {
+      clearInterval(timer.intervalId);
+      timer.intervalId = null;
+
+      // Change appearance to "ended" state
+      timer.el.li.classList.add('ended');
+      timer.el.delBtn.textContent = 'Stop';
+      timer.el.delBtn.setAttribute('aria-label', `Stop ended timer ${id}`);
+
+      // Play audio alert
+      playAlert();
+    }
+  }
+
+  /* ===== REMOVE TIMER ===== */
+  function removeTimer(id) {
+    const idx = timers.findIndex(t => t.id === id);
+    if (idx === -1) return;
+    const timer = timers[idx];
+    if (timer.intervalId) clearInterval(timer.intervalId);
+    timer.el.li.remove();
+    timers.splice(idx, 1);
+    updateEmpty();
+  }
+
+  /* ===== EVENT LISTENERS ===== */
+  btnAdd.addEventListener('click', addTimer);
+
+  // Allow Enter key in inputs to trigger set
+  [inpH, inpM, inpS].forEach(inp => {
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') addTimer();
+    });
+    // Clamp on input
+    inp.addEventListener('input', () => {
+      const max = inp === inpH ? 99 : 59;
+      if (parseInt(inp.value) > max) inp.value = max;
+      if (parseInt(inp.value) < 0) inp.value = 0;
+    });
+  });
+
+  updateEmpty();
+</script>
+</body>
+</html>
